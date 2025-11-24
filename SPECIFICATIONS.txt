@@ -42,3 +42,13 @@ Dépendances/fichiers principaux
 - Couleurs/dimens : res/values/colors.xml, dimens.xml.
 - Sons : res/raw/.
 - Configuration build : targetSdk 34, minSdk 24, Kotlin/Java 17.
+
+Fonctionnalités haut-parleur (V1 – speaker par hotspot)
+- Rôles : deux boutons « Define as Master » et « Define as Speaker » sur l’écran de démarrage, état sélectionné affiché. La notification/FGS n’est lancée qu’après appui sur Master ou Speaker (pas au lancement ni au bouton START). Test Beep visible après Master.
+- Protocole UDP (port 42069) : messages `DG|v1|event|<eventType>|<eventId>|<timestampMs>` ; ACK `DG|v1|ack|<eventId>`. Événements : `beep`, `start`, `capture_elf`, `capture_orc`, `victory_elf`, `victory_orc`, `reset`.
+- Emission Master : envoi sur plusieurs cibles broadcast (255.255.255.255, broadcast calculé à partir de dhcp/netmask, broadcasts des interfaces actives). Rafale initiale ≥10 paquets espacés de 5–10 ms ; réémission jusqu’à ACK, max 5 rafales, timeout global 400 ms, attente d’ACK 75 ms entre rafales ; arrêt dès premier ACK. Lock Wi‑Fi haute perf + lock multicast pendant le rôle.
+- Réception Speaker : socket UDP en écoute continue, envoi d’ACK immédiat, filtrage anti-doublon (cache 2 s), lecture immédiate du son reçu. Lock Wi‑Fi/multicast pendant le rôle.
+- Notification persistante / foreground service : affichage du rôle courant (Master/Speaker/Idle) et maintien des sockets/locks pendant le rôle. Service lancé uniquement après sélection de rôle.
+- Prévention de latence : boutons « Battery Optimization » (ouvre exemptions/fallback batterie) et « App Info / Permissions » (fiche appli) ; préchargement sons lors du choix de rôle ; WifiLock hautes performances pendant le rôle, relâché après.
+- Cycle de vie : écoute Speaker activée après sélection « Define as Speaker » et arrêtée quand l’app est fermée ; Master écoute uniquement pour les ACKs quand rôle actif.
+- Permissions : `INTERNET`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `WAKE_LOCK`, `POST_NOTIFICATIONS` (Android 13+). Hotspot configuré manuellement par l’utilisateur.
