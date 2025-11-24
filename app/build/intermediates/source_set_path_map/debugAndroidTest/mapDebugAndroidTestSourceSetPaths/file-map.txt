@@ -1,0 +1,4 @@
+com.zone.domination.test.app-androidTest-0 /Users/acrou/AndroidStudioProjects/DominationGame/app/build/generated/res/resValues/androidTest/debug
+com.zone.domination.test.app-mergeDebugAndroidTestResources-1 /Users/acrou/AndroidStudioProjects/DominationGame/app/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/merged.dir
+com.zone.domination.test.app-mergeDebugAndroidTestResources-2 /Users/acrou/AndroidStudioProjects/DominationGame/app/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/stripped.dir
+com.zone.domination.test.app-debugAndroidTest-3 /Users/acrou/AndroidStudioProjects/DominationGame/app/build/intermediates/merged_res/debugAndroidTest/mergeDebugAndroidTestResources

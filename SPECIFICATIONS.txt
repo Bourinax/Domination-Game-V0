@@ -1,0 +1,44 @@
+Domination Game – Spécifications (version sans réseau/speaker)
+-------------------------------------------------------------
+
+Flux
+- Écran de démarrage (configuration) → Écran de jeu (partie). Les deux activités sont en mode portrait.
+
+Écran de démarrage
+- Titre : « Domination Game ».
+- Libellé : « Victory time (seconds) ».
+- SeekBar de 5 à 600 secondes, valeur par défaut 10 secondes.
+- Affichage numérique en direct « XX s » pour la valeur sélectionnée.
+- Bouton START qui lance l’écran de jeu en passant duration_seconds.
+
+Écran de jeu – disposition
+- Moitié supérieure : équipe ELF (vert).
+- Moitié inférieure : équipe ORC (rouge).
+- Chaque moitié est un Button plein écran dans sa zone avec minuteur centré en 64sp.
+- Bouton RESET discret centré entre les deux zones (appui long 2s) pour revenir à l’écran de démarrage et réinitialiser les minuteurs.
+
+États visuels
+- Équipe active : couleur vive + bordure dorée de 6dp + texte blanc.
+- Équipe inactive : couleur atténuée/semi-transparente, sans bordure + texte blanc.
+
+Logique des minuteurs
+- Les minuteurs ELF et ORC démarrent à la même durée (duration_seconds).
+- Seule l’équipe active décrémente, pas de 1 seconde.
+- Tap ELF active ELF et arrête ORC ; tap ORC active ORC et arrête ELF ; tap sur l’équipe active ne change rien.
+- Affichage au format MM:SS avec zéros initiaux.
+- À 0 : l’équipe correspondante gagne, minuteurs arrêtés, taps ignorés jusqu’au reset, son de victoire joué.
+- RESET annule timers, son, état actif/victoire et remet les minuteurs à la durée initiale.
+
+Gestion écran/énergie
+- L’activité de jeu fixe FLAG_KEEP_SCREEN_ON pour empêcher la mise en veille.
+
+Audio local
+- Sons locaux : démarrage, capture (cry+capture), victoire (victory+cry), reset (clic système). Volume natif des fichiers.
+
+Dépendances/fichiers principaux
+- StartActivity.kt : écran de démarrage simple (SeekBar + START).
+- MainActivity.kt : écran de jeu, minuteurs, interactions, sons, reset.
+- Layouts : res/layout/activity_start.xml, activity_main.xml.
+- Couleurs/dimens : res/values/colors.xml, dimens.xml.
+- Sons : res/raw/.
+- Configuration build : targetSdk 34, minSdk 24, Kotlin/Java 17.

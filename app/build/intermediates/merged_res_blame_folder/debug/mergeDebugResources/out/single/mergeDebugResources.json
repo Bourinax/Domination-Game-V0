@@ -1,0 +1,70 @@
+[
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_elves_victory.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/elves_victory.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/drawable_ic_reset.xml.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/drawable/ic_reset.xml"
+    },
+    {
+        "merged": "com.zone.domination.app-debug-31:/layout_activity_start.xml.flat",
+        "source": "com.zone.domination.app-main-33:/layout/activity_start.xml"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/layout_activity_main.xml.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/layout/activity_main.xml"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_game_start_v1.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/game_start_v1.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/layout_activity_speaker.xml.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/layout/activity_speaker.xml"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_elves_victory_cry.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/elves_victory_cry.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_game_start_v2.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/game_start_v2.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_capture_orc.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/capture_orc.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_orcs_victory.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/orcs_victory.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_orcs_capture.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/orcs_capture.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_orcs_victory_cry.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/orcs_victory_cry.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/layout_activity_start.xml.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/layout/activity_start.xml"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_victory.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/victory.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_pair_beep.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/pair_beep.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_capture_elf.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/capture_elf.wav"
+    },
+    {
+        "merged": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-debug-31:/raw_elves_capture.wav.flat",
+        "source": "/Users/acrou/.gradle/daemon/9.0-milestone-1/com.zone.domination.app-main-33:/raw/elves_capture.wav"
+    }
+]

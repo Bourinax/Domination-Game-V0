@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="team_elf_active">#2E7D32</color>
+    <color name="team_elf_inactive">#802E7D32</color>
+    <color name="team_gold_border">#FFD700</color>
+    <color name="team_orc_active">#F44336</color>
+    <color name="team_orc_inactive">#80F44336</color>
+    <color name="team_text">#FFFFFF</color>
+    <dimen name="active_border_width">6dp</dimen>
+    <string name="back_button">Back</string>
+    <string name="reset">Reset</string>
+    <string name="speaker_defined_title">Defined as speaker</string>
+    <string name="start_button_label">START</string>
+</resources>

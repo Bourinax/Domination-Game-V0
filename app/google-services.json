@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "384594677942",
+    "project_id": "domination-game-ba095",
+    "storage_bucket": "domination-game-ba095.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:384594677942:android:fc2d220d130b52056ed617",
+        "android_client_info": {
+          "package_name": "com.zone.domination"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBoP6kyGJTAU3-8PM0cntg8LniMxApSWco"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

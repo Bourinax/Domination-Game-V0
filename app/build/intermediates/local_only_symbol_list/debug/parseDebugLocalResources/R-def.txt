@@ -1,0 +1,36 @@
+R_DEF: Internal format may change without notice
+local
+color team_elf_active
+color team_elf_inactive
+color team_gold_border
+color team_orc_active
+color team_orc_inactive
+color team_text
+dimen active_border_width
+drawable ic_reset
+id btnElfTop
+id btnOrcBottom
+id btnReset
+id btnStart
+id seekDuration
+id txtDuration
+id txtDurationLabel
+id txtTitle
+layout activity_main
+layout activity_start
+raw capture_elf
+raw capture_orc
+raw elves_capture
+raw elves_victory
+raw elves_victory_cry
+raw game_start_v1
+raw game_start_v2
+raw orcs_capture
+raw orcs_victory
+raw orcs_victory_cry
+raw pair_beep
+raw victory
+string back_button
+string reset
+string speaker_defined_title
+string start_button_label
