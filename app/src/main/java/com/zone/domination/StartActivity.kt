@@ -1,6 +1,9 @@
 package com.zone.domination
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -17,11 +20,14 @@ class StartActivity : AppCompatActivity() {
     private lateinit var masterButton: Button
     private lateinit var speakerButton: Button
     private lateinit var testBeepButton: Button
+    private lateinit var pingTestButton: Button
+    private lateinit var pingTestStats: TextView
     private lateinit var batteryButton: Button
     private lateinit var appInfoButton: Button
 
     private var currentDurationSeconds: Int = DEFAULT_DURATION_SECONDS
     private var currentRole: SyncRole = SyncRole.IDLE
+    private var pingTestEnabled: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +40,8 @@ class StartActivity : AppCompatActivity() {
         masterButton = findViewById(R.id.btnDefineMaster)
         speakerButton = findViewById(R.id.btnDefineSpeaker)
         testBeepButton = findViewById(R.id.btnTestBeep)
+        pingTestButton = findViewById(R.id.btnPingTest)
+        pingTestStats = findViewById(R.id.txtPingTestStats)
         batteryButton = findViewById(R.id.btnBatteryOptimization)
         appInfoButton = findViewById(R.id.btnAppInfo)
 
@@ -62,6 +70,7 @@ class StartActivity : AppCompatActivity() {
         masterButton.setOnClickListener { setRole(SyncRole.MASTER) }
         speakerButton.setOnClickListener { setRole(SyncRole.SPEAKER) }
         testBeepButton.setOnClickListener { sendTestBeep() }
+        pingTestButton.setOnClickListener { togglePingTest() }
         batteryButton.setOnClickListener { SoundSyncService.openBatteryOptimization(this) }
         appInfoButton.setOnClickListener { SoundSyncService.openAppInfo(this) }
 
@@ -71,7 +80,14 @@ class StartActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         currentRole = SoundSyncService.currentRole
+        pingTestEnabled = SoundSyncService.pingTestRequested
+        registerReceiver(pingTestReceiver, IntentFilter(SoundSyncService.ACTION_PING_TEST_STATS), Context.RECEIVER_NOT_EXPORTED)
         updateRoleUI()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        runCatching { unregisterReceiver(pingTestReceiver) }
     }
 
     private fun updateLabel() {
@@ -92,11 +108,47 @@ class StartActivity : AppCompatActivity() {
             SyncRole.IDLE -> getString(R.string.role_idle)
         }
         roleStatus.text = label
-        testBeepButton.visibility = if (currentRole == SyncRole.MASTER) View.VISIBLE else View.GONE
+        val isMaster = currentRole == SyncRole.MASTER
+        testBeepButton.visibility = if (isMaster) View.VISIBLE else View.GONE
+        pingTestButton.visibility = if (isMaster) View.VISIBLE else View.GONE
+        pingTestStats.visibility = if (isMaster) View.VISIBLE else View.GONE
+        pingTestButton.text = if (pingTestEnabled) "${getString(R.string.ping_test)} (ON)" else getString(R.string.ping_test)
+        SoundSyncService.lastPingTestStats?.let { stats ->
+            if (isMaster) {
+                pingTestStats.text = formatPingTestStats(stats.avgRttMs, stats.lossFraction)
+            }
+        }
     }
 
     private fun sendTestBeep() {
         SoundSyncService.sendEvent(this, SoundEvent.BEEP, playLocal = true)
+    }
+
+    private fun togglePingTest() {
+        pingTestEnabled = !pingTestEnabled
+        if (pingTestEnabled) {
+            SoundSyncService.ensureRunning(this)
+            SoundSyncService.startPingTest(this)
+        } else {
+            SoundSyncService.stopPingTest(this)
+        }
+        updateRoleUI()
+    }
+
+    private fun formatPingTestStats(rtt: Double, loss: Double): String {
+        val lossPercent = loss * 100.0
+        return "RTT ${"%.1f".format(rtt)} ms | Loss ${"%.1f".format(lossPercent)}% (2s)"
+    }
+
+    private val pingTestReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != SoundSyncService.ACTION_PING_TEST_STATS) return
+            val rtt = intent.getDoubleExtra(SoundSyncService.EXTRA_PING_TEST_RTT, -1.0)
+            val loss = intent.getDoubleExtra(SoundSyncService.EXTRA_PING_TEST_LOSS, -1.0)
+            if (rtt >= 0 && loss >= 0 && currentRole == SyncRole.MASTER) {
+                pingTestStats.text = formatPingTestStats(rtt, loss)
+            }
+        }
     }
 
     companion object {

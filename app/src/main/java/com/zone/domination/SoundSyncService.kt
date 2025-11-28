@@ -27,8 +27,10 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Collections
 import java.util.LinkedHashMap
+import java.util.LinkedList
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class SoundSyncService : Service() {
 
@@ -46,6 +48,12 @@ class SoundSyncService : Service() {
     private val soundPlayer by lazy { SoundPlayer(this) }
     private var wifiLock: WifiManager.WifiLock? = null
     private var multicastLock: WifiManager.MulticastLock? = null
+    private val pingTestRunning = AtomicBoolean(false)
+    private var pingTestThread: Thread? = null
+    private val pingTestSent = LinkedList<PingTestSent>()
+    private val pingTestAcks = LinkedList<PingTestAck>()
+    private val pingTestLock = Any()
+    private var lastPingBroadcastMs = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -71,6 +79,8 @@ class SoundSyncService : Service() {
                     sendEvent(event, playLocal)
                 }
             }
+            ACTION_START_PING_TEST -> startPingTest()
+            ACTION_STOP_PING_TEST -> stopPingTest()
         }
         return START_STICKY
     }
@@ -122,6 +132,11 @@ class SoundSyncService : Service() {
                     val packet = DatagramPacket(buffer, buffer.size)
                     localSocket.receive(packet)
                     val message = String(packet.data, 0, packet.length, Charsets.UTF_8)
+                    val pingTest = parsePingTestMessage(message)
+                    if (pingTest != null) {
+                        sendPingTestAck(packet.address, pingTest.seq, pingTest.masterTs, System.currentTimeMillis())
+                        continue
+                    }
                     val parsed = parseEventMessage(message) ?: continue
                     sendAck(packet.address, parsed.eventId)
                     if (isDuplicate(parsed.eventId)) continue
@@ -157,6 +172,11 @@ class SoundSyncService : Service() {
                     val packet = DatagramPacket(buffer, buffer.size)
                     localSocket.receive(packet)
                     val msg = String(packet.data, 0, packet.length, Charsets.UTF_8)
+                    val pingTestAck = parsePingTestAckMessage(msg)
+                    if (pingTestAck != null) {
+                        handlePingTestAck(pingTestAck)
+                        continue
+                    }
                     val ackId = parseAckMessage(msg) ?: continue
                     receivedAcks.add(ackId)
                 } catch (_: SocketTimeoutException) {
@@ -178,6 +198,7 @@ class SoundSyncService : Service() {
     private fun stopThreads() {
         stopSpeakerListener()
         stopAckListener()
+        stopPingTest()
     }
 
     private fun ensureSocket(): DatagramSocket? {
@@ -239,6 +260,114 @@ class SoundSyncService : Service() {
                 if (receivedAcks.remove(eventId)) break
             }
             logD("Send loop finished for id=$eventId (bursts=$bursts)")
+        }
+    }
+
+    private fun sendPingTestAck(address: InetAddress, seq: Long, masterTs: Long, speakerTs: Long) {
+        val msg = buildPingTestAckMessage(seq, masterTs, speakerTs).toByteArray(Charsets.UTF_8)
+        val packet = DatagramPacket(msg, msg.size, address, PORT)
+        executor.execute {
+            runCatching { socket?.send(packet) }
+        }
+    }
+
+    private fun startPingTest() {
+        if (currentRole != SyncRole.MASTER) return
+        if (pingTestRunning.getAndSet(true)) return
+        pingTestRequested = true
+        synchronized(pingTestLock) {
+            pingTestSent.clear()
+            pingTestAcks.clear()
+        }
+        pingTestThread = Thread {
+            var seq = 0L
+            val socket = ensureSocket() ?: return@Thread
+            val targets = broadcastTargets()
+            logD("PingTest started with ${targets.size} targets")
+            while (pingTestRunning.get() && currentRole == SyncRole.MASTER) {
+                val now = System.currentTimeMillis()
+                val payload = buildPingTestMessage(seq, now).toByteArray(Charsets.UTF_8)
+                synchronized(pingTestLock) {
+                    pingTestSent.add(PingTestSent(seq, now))
+                }
+                targets.forEach { target ->
+                    val packet = DatagramPacket(payload, payload.size, target, PORT)
+                    runCatching { socket.send(packet) }
+                }
+                seq++
+                computePingTestStats()
+                try {
+                    Thread.sleep(PING_TEST_PERIOD_MS)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+            logD("PingTest stopped")
+        }.also { it.start() }
+    }
+
+    private fun stopPingTest() {
+        pingTestRunning.set(false)
+        pingTestThread?.interrupt()
+        pingTestThread = null
+        pingTestRequested = false
+        synchronized(pingTestLock) {
+            pingTestSent.clear()
+            pingTestAcks.clear()
+        }
+    }
+
+    private fun handlePingTestAck(ack: PingTestAckMessage) {
+        val now = System.currentTimeMillis()
+        val rtt = now - ack.masterTs
+        synchronized(pingTestLock) {
+            pingTestAcks.add(PingTestAck(ack.seq, ack.masterTs, now, rtt))
+        }
+        computePingTestStats()
+    }
+
+    private fun computePingTestStats() {
+        val now = System.currentTimeMillis()
+        val windowStart = now - PING_TEST_WINDOW_MS
+        val ignoreAfter = now - PING_TEST_IGNORE_MS
+
+        val (stats, shouldBroadcast) = synchronized(pingTestLock) {
+            while (pingTestSent.isNotEmpty() && pingTestSent.first.sentAt < windowStart) {
+                pingTestSent.removeFirst()
+            }
+            while (pingTestAcks.isNotEmpty() && pingTestAcks.first.ackAt < windowStart) {
+                pingTestAcks.removeFirst()
+            }
+
+            val eligibleSentSeqs = pingTestSent
+                .filter { it.sentAt in windowStart..ignoreAfter }
+                .map { it.seq }
+                .toSet()
+
+            val eligibleAckSeqs = pingTestAcks
+                .filter { it.sentAt in windowStart..ignoreAfter }
+                .map { it.seq }
+                .toSet()
+
+            val lossFraction = if (eligibleSentSeqs.isNotEmpty()) {
+                val missing = eligibleSentSeqs.count { it !in eligibleAckSeqs }
+                missing.toDouble() / eligibleSentSeqs.size.toDouble()
+            } else 0.0
+
+            val avgRtt = pingTestAcks.filter { it.ackAt in windowStart..now }
+                .map { it.rttMs }
+                .average()
+                .let { if (it.isNaN()) 0.0 else it }
+            val shouldBroadcastNow = now - lastPingBroadcastMs >= PING_TEST_BROADCAST_MIN_MS
+            if (shouldBroadcastNow) {
+                lastPingBroadcastMs = now
+            }
+            Pair(PingTestStats(avgRtt, lossFraction), shouldBroadcastNow)
+        }
+
+        lastPingTestStats = stats
+        if (shouldBroadcast) {
+            broadcastPingTestStats(stats.avgRttMs, stats.lossFraction)
         }
     }
 
@@ -328,6 +457,25 @@ class SoundSyncService : Service() {
         return ParsedEvent(eventId, event)
     }
 
+    private fun parsePingTestMessage(message: String): PingTestMessage? {
+        val parts = message.split("|")
+        if (parts.size < 5) return null
+        if (parts[0] != "DG" || parts[1] != "v1" || parts[2] != "pt") return null
+        val seq = parts[3].toLongOrNull() ?: return null
+        val ts = parts[4].toLongOrNull() ?: return null
+        return PingTestMessage(seq, ts)
+    }
+
+    private fun parsePingTestAckMessage(message: String): PingTestAckMessage? {
+        val parts = message.split("|")
+        if (parts.size < 6) return null
+        if (parts[0] != "DG" || parts[1] != "v1" || parts[2] != "pt_ack") return null
+        val seq = parts[3].toLongOrNull() ?: return null
+        val masterTs = parts[4].toLongOrNull() ?: return null
+        val speakerTs = parts[5].toLongOrNull() ?: return null
+        return PingTestAckMessage(seq, masterTs, speakerTs)
+    }
+
     private fun parseAckMessage(message: String): String? {
         val parts = message.split("|")
         if (parts.size < 4) return null
@@ -339,6 +487,9 @@ class SoundSyncService : Service() {
         "DG|v1|event|$eventType|$eventId|${System.currentTimeMillis()}"
 
     private fun buildAckMessage(eventId: String): String = "DG|v1|ack|$eventId"
+    private fun buildPingTestMessage(seq: Long, ts: Long): String = "DG|v1|pt|$seq|$ts"
+    private fun buildPingTestAckMessage(seq: Long, masterTs: Long, speakerTs: Long): String =
+        "DG|v1|pt_ack|$seq|$masterTs|$speakerTs"
 
     private fun broadcastTargets(): List<InetAddress> {
         val targets = mutableSetOf<InetAddress>()
@@ -366,10 +517,24 @@ class SoundSyncService : Service() {
         return targets.toList()
     }
 
+    private fun broadcastPingTestStats(rtt: Double, loss: Double) {
+        val intent = Intent(ACTION_PING_TEST_STATS).apply {
+            putExtra(EXTRA_PING_TEST_RTT, rtt)
+            putExtra(EXTRA_PING_TEST_LOSS, loss)
+            setPackage(packageName)
+        }
+        sendBroadcast(intent)
+    }
+
     private fun logD(msg: String) = Log.d(LOG_TAG, msg)
     private fun logW(msg: String) = Log.w(LOG_TAG, msg)
 
     data class ParsedEvent(val eventId: String, val event: SoundEvent?)
+    data class PingTestMessage(val seq: Long, val masterTs: Long)
+    data class PingTestAckMessage(val seq: Long, val masterTs: Long, val speakerTs: Long)
+    data class PingTestSent(val seq: Long, val sentAt: Long)
+    data class PingTestAck(val seq: Long, val sentAt: Long, val ackAt: Long, val rttMs: Long)
+    data class PingTestStats(val avgRttMs: Double, val lossFraction: Double)
 
     companion object {
         private const val CHANNEL_ID = "domination_sync"
@@ -384,16 +549,29 @@ class SoundSyncService : Service() {
         private const val ACK_TIMEOUT_MS = 75
         private const val OVERALL_EVENT_TIMEOUT_MS = 400
         private const val DUP_CACHE_WINDOW_MS = 2000
+        private const val PING_TEST_PERIOD_MS = 10L
+        private const val PING_TEST_WINDOW_MS = 2000L
+        private const val PING_TEST_IGNORE_MS = 100L
+        private const val PING_TEST_BROADCAST_MIN_MS = 500L
 
         private const val ACTION_START = "com.zone.domination.ACTION_START"
         private const val ACTION_SET_ROLE = "com.zone.domination.ACTION_SET_ROLE"
         private const val ACTION_SEND_EVENT = "com.zone.domination.ACTION_SEND_EVENT"
+        private const val ACTION_START_PING_TEST = "com.zone.domination.ACTION_START_PING_TEST"
+        private const val ACTION_STOP_PING_TEST = "com.zone.domination.ACTION_STOP_PING_TEST"
+        const val ACTION_PING_TEST_STATS = "com.zone.domination.ACTION_PING_TEST_STATS"
         private const val EXTRA_ROLE = "extra_role"
         private const val EXTRA_EVENT = "extra_event"
         private const val EXTRA_PLAY_LOCAL = "extra_play_local"
+        const val EXTRA_PING_TEST_RTT = "extra_ping_test_rtt"
+        const val EXTRA_PING_TEST_LOSS = "extra_ping_test_loss"
 
         @Volatile
         var currentRole: SyncRole = SyncRole.IDLE
+        @Volatile
+        var pingTestRequested: Boolean = false
+        @Volatile
+        var lastPingTestStats: PingTestStats? = null
 
         fun ensureRunning(context: Context) {
             val intent = Intent(context, SoundSyncService::class.java).apply {
@@ -416,6 +594,22 @@ class SoundSyncService : Service() {
                 action = ACTION_SEND_EVENT
                 putExtra(EXTRA_EVENT, event.wireName)
                 putExtra(EXTRA_PLAY_LOCAL, playLocal)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun startPingTest(context: Context) {
+            pingTestRequested = true
+            val intent = Intent(context, SoundSyncService::class.java).apply {
+                action = ACTION_START_PING_TEST
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun stopPingTest(context: Context) {
+            pingTestRequested = false
+            val intent = Intent(context, SoundSyncService::class.java).apply {
+                action = ACTION_STOP_PING_TEST
             }
             ContextCompat.startForegroundService(context, intent)
         }

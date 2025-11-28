@@ -190,11 +190,17 @@ class MainActivity : AppCompatActivity() {
             Team.ORC -> R.raw.orcs_victory_cry to R.raw.orcs_capture
             Team.ELF -> R.raw.elves_victory_cry to R.raw.elves_capture
         }
+        val event = when (team) {
+            Team.ORC -> SoundEvent.CAPTURE_ORC
+            Team.ELF -> SoundEvent.CAPTURE_ELF
+        }
+        broadcastGameSound(event)
         playSoundSequence(cryRes, captureRes)
     }
 
     private fun playResetSound() {
         resetButton.playSoundEffect(SoundEffectConstants.CLICK)
+        broadcastGameSound(SoundEvent.RESET)
     }
 
     private fun playVictorySound(team: Team) {
@@ -202,10 +208,16 @@ class MainActivity : AppCompatActivity() {
             Team.ORC -> R.raw.orcs_victory to R.raw.orcs_victory_cry
             Team.ELF -> R.raw.elves_victory to R.raw.elves_victory_cry
         }
+        val event = when (team) {
+            Team.ORC -> SoundEvent.VICTORY_ORC
+            Team.ELF -> SoundEvent.VICTORY_ELF
+        }
+        broadcastGameSound(event)
         playSoundSequence(victoryRes, cryRes)
     }
 
     private fun playStartSound() {
+        broadcastGameSound(SoundEvent.START)
         playSoundSequence(R.raw.game_start_v1)
     }
 
@@ -274,4 +286,8 @@ class MainActivity : AppCompatActivity() {
     private fun startTcpServer() {}
     private fun broadcastTcp(message: String) {}
     private fun stopTcpServer() {}
+
+    private fun broadcastGameSound(event: SoundEvent) {
+        SoundSyncService.sendEvent(this, event, playLocal = false)
+    }
 }

@@ -95,17 +95,6 @@
             android:text="@string/define_as_speaker" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/btnTestBeep"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:text="@string/test_beep"
-        android:visibility="gone"
-        android:layout_marginTop="12dp"
-        app:layout_constraintTop_toBottomOf="@id/roleButtonsRow"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
     <LinearLayout
         android:id="@+id/systemButtonsRow"
         android:layout_width="0dp"
@@ -113,7 +102,7 @@
         android:orientation="horizontal"
         android:gravity="center"
         android:layout_marginTop="12dp"
-        app:layout_constraintTop_toBottomOf="@id/btnTestBeep"
+        app:layout_constraintTop_toBottomOf="@id/roleButtonsRow"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
@@ -137,6 +126,40 @@
     </LinearLayout>
 
     <Button
+        android:id="@+id/btnTestBeep"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/test_beep"
+        android:visibility="gone"
+        android:layout_marginTop="12dp"
+        app:layout_constraintTop_toBottomOf="@id/systemButtonsRow"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <Button
+        android:id="@+id/btnPingTest"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/ping_test"
+        android:visibility="gone"
+        android:layout_marginTop="12dp"
+        app:layout_constraintTop_toBottomOf="@id/btnTestBeep"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/txtPingTestStats"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/ping_test_placeholder"
+        android:visibility="gone"
+        android:layout_marginTop="8dp"
+        app:layout_constraintTop_toBottomOf="@id/btnPingTest"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <Button
         android:id="@+id/btnStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -148,7 +171,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/systemButtonsRow"
+        app:layout_constraintTop_toBottomOf="@id/txtPingTestStats"
         android:layout_marginTop="24dp"
         app:layout_constraintWidth_percent="0.7" />
 
