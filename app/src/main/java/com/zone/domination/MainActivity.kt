@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var topButton: Button   // ELF (haut)
     private lateinit var bottomButton: Button // ORC (bas)
     private lateinit var resetButton: ImageButton
+    private lateinit var pauseButton: ImageButton
 
     private var startTimeMs: Long = DEFAULT_START_TIME_MS
     private var orcTimeMs: Long = DEFAULT_START_TIME_MS
@@ -30,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private var activeTeam: Team? = null
     private var hasWinner: Boolean = false
     private var timer: CountDownTimer? = null
+    private var isPaused: Boolean = false
 
     private var mediaPlayer: MediaPlayer? = null
     private val audioAttributes = AudioAttributes.Builder()
@@ -51,6 +53,7 @@ class MainActivity : AppCompatActivity() {
         topButton = findViewById(R.id.btnElfTop)
         bottomButton = findViewById(R.id.btnOrcBottom)
         resetButton = findViewById(R.id.btnReset)
+        pauseButton = findViewById(R.id.btnPause)
 
         val durationSeconds = intent.getIntExtra("duration_seconds", DEFAULT_DURATION_SECONDS)
         startTimeMs = (durationSeconds * 1000L).coerceAtLeast(1_000L)
@@ -61,19 +64,26 @@ class MainActivity : AppCompatActivity() {
         playStartSound()
 
         resetButton.setOnTouchListener { _, event -> handleResetTouch(event) }
+        pauseButton.setOnClickListener { togglePause() }
         topButton.setOnClickListener { startForTeam(Team.ELF) }
         bottomButton.setOnClickListener { startForTeam(Team.ORC) }
+
+        updatePauseButtonStyle()
     }
 
     private fun startForTeam(team: Team) {
-        if (hasWinner || activeTeam == team) return
+        if (hasWinner || activeTeam == team || isPaused) return
         if ((team == Team.ORC && orcTimeMs <= 0L) || (team == Team.ELF && elfTimeMs <= 0L)) return
+        startCountdown(team, playCaptureSound = true)
+    }
 
+    private fun startCountdown(team: Team, playCaptureSound: Boolean) {
         timer?.cancel()
         timer = null
 
-        playCaptureSound(team)
-
+        if (playCaptureSound) {
+            playCaptureSound(team)
+        }
         activeTeam = team
         val startTime = if (team == Team.ORC) orcTimeMs else elfTimeMs
 
@@ -99,6 +109,8 @@ class MainActivity : AppCompatActivity() {
                 playVictorySound(team)
                 hasWinner = true
                 activeTeam = null
+                isPaused = false
+                updatePauseButtonStyle()
                 timer = null
             }
         }.start()
@@ -111,6 +123,8 @@ class MainActivity : AppCompatActivity() {
         activeTeam = null
         orcTimeMs = startTimeMs
         elfTimeMs = startTimeMs
+        isPaused = false
+        updatePauseButtonStyle()
         stopAllSounds()
         updateButtonVisuals()
         if (playSound) {
@@ -176,6 +190,37 @@ class MainActivity : AppCompatActivity() {
 
         applyStyle(topButton, activeTeam == Team.ELF, elfActive, elfInactive)
         applyStyle(bottomButton, activeTeam == Team.ORC, orcActive, orcInactive)
+    }
+
+    private fun togglePause() {
+        if (hasWinner) return
+        if (!isPaused) {
+            timer?.cancel()
+            timer = null
+            isPaused = true
+            updatePauseButtonStyle()
+        } else {
+            isPaused = false
+            updatePauseButtonStyle()
+            activeTeam?.let { startCountdown(it, playCaptureSound = false) }
+        }
+    }
+
+    private fun updatePauseButtonStyle() {
+        val gold = ContextCompat.getColor(this, R.color.team_gold_border)
+        val black = Color.parseColor("#000000")
+        val strokeWidth = resources.getDimensionPixelSize(R.dimen.active_border_width)
+        val padding = (12 * resources.displayMetrics.density).toInt()
+
+        val drawable = GradientDrawable().apply {
+            setColor(black)
+            cornerRadius = 12f
+            if (isPaused) {
+                setStroke(strokeWidth, gold)
+            }
+        }
+        pauseButton.background = drawable
+        pauseButton.setPadding(padding, padding, padding, padding)
     }
 
     private fun formatTime(ms: Long): String {

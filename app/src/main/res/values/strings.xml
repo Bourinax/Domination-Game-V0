@@ -11,6 +11,7 @@
     <string name="test_beep">Test Beep</string>
     <string name="battery_optimization">Battery Optimization</string>
     <string name="app_info_permissions">App Info / Permissions</string>
+    <string name="pause">Pause</string>
     <string name="role_idle">Role: Idle</string>
     <string name="role_master">Role: Master</string>
     <string name="role_speaker">Role: Speaker</string>
